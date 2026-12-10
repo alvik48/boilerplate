@@ -29,7 +29,10 @@ pnpm format
 pnpm --filter <package> format
 ```
 
-Formatting scripts write files.
+Formatting scripts write files. A package's `format` script runs Prettier from
+the package folder, where the root `.gitignore` and `.prettierignore` do not
+apply, so a package that builds into its own folder lists the output (`dist/`) in
+a local `.prettierignore`.
 
 Root `.prettierignore` excludes `.agents/skills` so repository-wide Prettier runs
 do not rewrite skill texts wholesale and bury the local edits marked inside them.
