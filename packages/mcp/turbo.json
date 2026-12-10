@@ -1,0 +1,23 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    // The tests import `dist/`, and lint and typecheck resolve this package's own
+    // published types, so all of them wait for its build. `$TURBO_EXTENDS$` appends
+    // to the root `dependsOn` and keeps the root `inputs` (the shared ESLint and
+    // TypeScript configs), which a `@packages/<name>#<task>` entry in the root
+    // `turbo.json` would replace.
+    "test": {
+      "dependsOn": ["$TURBO_EXTENDS$", "build"]
+    },
+    "typecheck": {
+      "dependsOn": ["$TURBO_EXTENDS$", "build"]
+    },
+    "lint": {
+      "dependsOn": ["$TURBO_EXTENDS$", "build"]
+    },
+    "lint:fix": {
+      "dependsOn": ["$TURBO_EXTENDS$", "build"]
+    }
+  }
+}

@@ -40,7 +40,10 @@ _structure_ is not; `pnpm lint` and `pnpm deps:check` enforce it.
 
 ## General Copy Workflow
 
-1. Copy the template directory to the target location.
+1. Copy the template's committed files to the target location (see the example
+   below): never `cp -R`, which drags the template's `dist/`, `generated/`,
+   `.next/` and `node_modules/` along, so the copy's tests can pass against the
+   template's old build.
 2. Rename `package.json` `name` to the final workspace package name.
 3. Replace placeholder README content.
 4. Replace placeholder app metadata, branding, ports, package names, and env
@@ -48,36 +51,48 @@ _structure_ is not; `pnpm lint` and `pnpm deps:check` enforce it.
 5. Add or update `.env.example` for any required runtime variables.
 6. Add workspace dependencies with `workspace:*`.
 7. Run `pnpm install` from the repository root.
-8. Run focused quality checks for the new package.
+8. Run focused quality checks for the new package through Turbo, so its task
+   dependencies run first.
 
-Template manifests reference shared versions with the `"catalog:"` specifier,
-which resolves from the `catalog:` block in `pnpm-workspace.yaml`. Copies that
+Each template carries its own `turbo.json`, ignore files, and a
+`lint-staged.config.mjs` when it has a `format` script. Keep them in the copy: the `turbo.json` holds the task order the template
+needs (the backend's contract test after `openapi:check`, a Next app's build
+after its typecheck, a DB package's tasks after `prisma:generate`), and the root
+`turbo.json` has no entry for the copy.
+
+Template manifests reference every version with the `"catalog:"` specifier,
+which resolves from the `catalog:` block in `pnpm-workspace.yaml`: each copy is
+another consumer, so the template and its copies stay on one version. Copies that
 stay inside this workspace need no change. When lifting a template out of the
 repository, replace each `"catalog:"` with the literal version it resolves to.
 
 Example:
 
 ```sh
-cp -R templates/apps.frontend apps/frontend.admin
+mkdir apps/frontend.admin
+git archive HEAD templates/apps.frontend | tar -x --strip-components=2 -C apps/frontend.admin
 pnpm install
-pnpm --filter @apps/frontend.admin lint
-pnpm --filter @apps/frontend.admin typecheck
-pnpm --filter @apps/frontend.admin build
+pnpm exec turbo run lint typecheck test build --filter=@apps/frontend.admin
 ```
+
+`git archive` copies the committed template only; commit a template change
+before copying from it.
 
 ## Backend App
 
 Copy:
 
 ```sh
-cp -R templates/apps.backend apps/backend.<name>
+mkdir apps/backend.<name>
+git archive HEAD templates/apps.backend | tar -x --strip-components=2 -C apps/backend.<name>
 ```
 
 Required adaptations:
 
 - `package.json` name: `@apps/backend.<name>`.
 - README title and description.
-- `API_PORT` default in `src/main.ts` if the service needs a reserved port.
+- A free port: the `API_PORT` default in `src/main.ts`, `servers` in
+  `src/api.config.ts` and `.env.example` change together.
 - Env examples for `API_PORT`, `API_HOST`, `DOCS_ORIGINS`, and service-specific variables.
 - `apiContract.serviceId` in package metadata and `src/api.config.ts` identity/version.
 - A service entry with guide mappings in `apps/frontend.docs/services.ts` and its
@@ -94,10 +109,7 @@ Then run:
 
 ```sh
 pnpm install
-pnpm --filter @apps/backend.<name> lint
-pnpm --filter @apps/backend.<name> typecheck
-pnpm --filter @apps/backend.<name> test
-pnpm --filter @apps/backend.<name> build
+pnpm exec turbo run lint typecheck test build --filter=@apps/backend.<name>
 ```
 
 See [backend.md](backend.md).
@@ -107,13 +119,15 @@ See [backend.md](backend.md).
 Copy:
 
 ```sh
-cp -R templates/apps.frontend apps/frontend.<name>
+mkdir apps/frontend.<name>
+git archive HEAD templates/apps.frontend | tar -x --strip-components=2 -C apps/frontend.<name>
 ```
 
 Required adaptations:
 
 - `package.json` name: `@apps/frontend.<name>`.
-- `dev` and `start` ports in `package.json`.
+- `dev` and `start` ports in `package.json`, and `baseURL` and the web server URL
+  in `playwright.config.ts`.
 - `metadata` in `src/app/layout.tsx`.
 - Placeholder `App name` copy and the composition in `src/app/page.tsx`.
 - Global styles and theme imports according to the app design.
@@ -128,10 +142,7 @@ Then run:
 
 ```sh
 pnpm install
-pnpm --filter @apps/frontend.<name> lint
-pnpm --filter @apps/frontend.<name> typecheck
-pnpm --filter @apps/frontend.<name> test
-pnpm --filter @apps/frontend.<name> build
+pnpm exec turbo run lint typecheck test build --filter=@apps/frontend.<name>
 ```
 
 See [frontend.md](frontend.md).
@@ -141,29 +152,30 @@ See [frontend.md](frontend.md).
 Copy:
 
 ```sh
-cp -R templates/packages.db packages/db-<name>
+mkdir packages/db-<name>
+git archive HEAD templates/packages.db | tar -x --strip-components=2 -C packages/db-<name>
 ```
 
 Required adaptations:
 
 - `package.json` name: `@packages/db-<name>`.
 - README title and command examples.
-- `.env.example` `POSTGRES_URL` database name.
+- `.env.example`: the `POSTGRES_URL` database name and the package name in the
+  command comments.
+- A `prisma:deploy` line for the package in `bin/update.sh`.
 - `prisma/schema.prisma` models, enums, and table mappings.
 - Generated Prisma import paths only if generator output changes.
 - Package exports if adding new public modules.
 - Replace `tests/transactions.test.mjs` as the helpers it covers change. Tests
-  run against `dist/`, so `test` depends on `build`.
+  run against `dist/`, so `test` depends on `build`. Keep `tests/builds.test.mjs`:
+  it proves that both the ESM and the CommonJS build load.
 
 Then run:
 
 ```sh
 pnpm install
 pnpm --filter @packages/db-<name> prisma:format
-pnpm --filter @packages/db-<name> prisma:generate
-pnpm --filter @packages/db-<name> typecheck
-pnpm --filter @packages/db-<name> test
-pnpm --filter @packages/db-<name> build
+pnpm exec turbo run typecheck test build --filter=@packages/db-<name>
 ```
 
 See [databases.md](databases.md).

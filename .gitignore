@@ -77,6 +77,7 @@ generated/
 # AI
 /.claude/
 /.codex/
+/.playwright-mcp/
 
 # CodeGraph index: a SQLite database plus its write-ahead log, rewritten by the
 # file watcher on every save. Rebuilt locally with `pnpm codegraph:init`.

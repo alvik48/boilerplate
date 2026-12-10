@@ -10,12 +10,12 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "start": "next start --port 3002",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "docs:generate": "node --import tsx scripts/generate.ts",
     "docs:prepare": "fumadocs-mdx",
     "docs:check": "node --import tsx scripts/check.ts",
     "docs:watch": "node --import tsx scripts/watch.ts",
-    "test": "node --import tsx --test tests/*.test.ts",
+    "test": "node --import tsx --test tests/*.test.ts tests/*.test.mjs",
     "test:browser": "playwright test",
     "docs:package": "node scripts/package.mjs"
   },
@@ -38,7 +38,7 @@
   "devDependencies": {
     "@packages/eslint-config": "workspace:*",
     "@packages/typescript-config": "workspace:*",
-    "@playwright/test": "1.63.0",
+    "@playwright/test": "catalog:",
     "@tailwindcss/postcss": "catalog:",
     "@types/mdast": "catalog:",
     "@types/mdx": "2.0.14",
@@ -49,7 +49,7 @@
     "eslint": "catalog:",
     "prettier": "catalog:",
     "tailwindcss": "catalog:",
-    "tsx": "4.23.13",
+    "tsx": "catalog:",
     "typescript": "catalog:"
   },
   "type": "module",

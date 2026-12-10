@@ -20,7 +20,9 @@ The template uses Prisma 7 style:
 
 - `prisma/schema.prisma`.
 - `prisma.config.ts`.
-- `generator client { provider = "prisma-client"; output = "../generated/prisma" }`.
+- `generator client { provider = "prisma-client"; output = "../generated/prisma" }`,
+  in the `cjs` module format with `.js` import specifiers; see
+  [Two Builds](#two-builds).
 - `@prisma/adapter-pg`.
 - `POSTGRES_URL` loaded via `dotenv/config`.
 - Public `createPrismaClient(connectionString)` helper.
@@ -44,6 +46,8 @@ packages/db-<name>/
   .env.example
   package.json
   tsconfig.json
+  tsconfig.cjs.json
+  turbo.json
 ```
 
 `generated/` is ignored and must be recreated with `prisma:generate`.
@@ -63,8 +67,30 @@ still inherited, so `inputs` need no repetition here — unlike a root-level
 `package#task` entry, which replaces the generic entry wholesale. See
 [quality.md](quality.md#cache-invalidation).
 
+The same order is why a database package is built through Turbo:
+`pnpm --filter <package> build` skips `dependsOn` and fails on a clean checkout
+with the same TS2307. Use `pnpm exec turbo run build --filter=<package>`.
+
 `prisma generate` reads only `prisma/schema.prisma`; it needs no reachable
 database and no `POSTGRES_URL`, which is what makes this safe to run in CI.
+`prisma.config.ts` reads the URL through `process.env` rather than Prisma's
+`env()` helper, which throws when the variable is unset, so a checkout without
+`.env` still generates and builds.
+
+## Two Builds
+
+The package compiles twice: `tsconfig.json` to `dist/esm` and
+`tsconfig.cjs.json` to `dist/cjs`, and the build writes a
+`{"type":"commonjs"}` `package.json` into `dist/cjs`. `exports["."]` sends the
+`import` condition to the first and `require` to the second. The NestJS backend
+template compiles to CommonJS; against an import-only `exports` map its
+`require` fails with `ERR_PACKAGE_PATH_NOT_EXPORTED`.
+
+Both builds compile the same generated client. The generator is set to
+`moduleFormat = "cjs"` and `importFileExtension = "js"`: Prisma's `esm` format
+emits `import.meta`, which the CommonJS build rejects, and the `.js` specifiers
+resolve in both builds. A package test loads each build and creates a client
+from it.
 
 ## Prisma Commands
 
@@ -76,8 +102,10 @@ pnpm --filter @packages/db-<name> prisma:deploy
 pnpm --filter @packages/db-<name> prisma:reset
 ```
 
-Run `prisma:generate` after schema changes and after applying migrations when
-generated types are needed.
+After a schema change, rebuild the package with
+`pnpm exec turbo run build --filter=@packages/db-<name>`. Turbo regenerates the
+client before `tsc`, and consumers load `dist/`, so `prisma:generate` alone does
+not reach them.
 
 ## Schema Rules
 
@@ -85,6 +113,10 @@ generated types are needed.
   names.
 - Keep enums and models grouped and commented when the schema grows.
 - Commit migrations with the schema change.
+- Keep applied migration SQL immutable, comments included. Prisma records a
+  checksum per applied migration and detects modified files, so even a cosmetic
+  edit creates a checksum conflict. If that happens, restore the original file;
+  do not rewrite the migration history table or reset a database to repair it.
 - Do not edit generated Prisma client output.
 - Do not use `db push` for durable schema evolution unless the user explicitly
   requests a throwaway prototype.

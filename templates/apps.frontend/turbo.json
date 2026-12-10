@@ -1,0 +1,13 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    // `typecheck` regenerates `.next/types/**` (`next typegen`) and type-checks it, and
+    // `next build` deletes and rewrites the same files. Run side by side, tsc can lose a
+    // file it has already listed (TS6053). `next build` type-checks too, so a type error
+    // fails the build either way.
+    "build": {
+      "dependsOn": ["$TURBO_EXTENDS$", "typecheck"]
+    }
+  }
+}

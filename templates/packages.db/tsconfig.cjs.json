@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    // TypeScript 6 deprecates `node10` resolution; `bundler` is the one it
+    // accepts together with CommonJS output.
+    "module": "commonjs",
+    "moduleResolution": "bundler",
+    "outDir": "./dist/cjs"
+  },
+  // `prisma.config.ts` is read by the Prisma CLI, never imported.
+  "include": ["src/**/*", "generated/**/*"]
+}

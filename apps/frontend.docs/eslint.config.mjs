@@ -6,6 +6,8 @@ export default [
       '.source/**',
       'generated/**',
       'next.config.mjs',
+      // Type information is configured for TS only; match the frontend template.
+      'lint-staged.config.mjs',
       'scripts/*.mjs',
       'tests/**/*.mjs',
       'test-results/**',

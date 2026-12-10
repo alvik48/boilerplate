@@ -4,6 +4,9 @@
   "private": true,
   "license": "UNLICENSED",
   "packageManager": "pnpm@10.20.0",
+  "engines": {
+    "node": ">=24.11.0"
+  },
   "scripts": {
     "prepare": "husky && bin/agents.link-skills.sh && node bin/agents.generate-subagents.mjs",
     "build": "turbo run build",
@@ -14,6 +17,7 @@
     "test": "turbo run test",
     "typecheck": "turbo run typecheck",
     "deps:check": "depcruise --config config/dependency-cruiser.cjs apps packages templates",
+    "verify": "bin/repository.verify.sh",
     "openapi:generate": "turbo run openapi:generate",
     "openapi:check": "turbo run openapi:check",
     "docs:generate": "turbo run docs:generate",
@@ -38,14 +42,5 @@
     "turbo": "^2.10.12",
     "typescript": "catalog:",
     "eslint": "catalog:"
-  },
-  "lint-staged": {
-    "*.{ts,tsx,mts,cts,mjs,cjs,js,jsx}": [
-      "prettier --write",
-      "eslint --config config/eslint.config.fast.mjs --no-config-lookup --no-warn-ignored"
-    ],
-    "*.{json,md,css,yml,yaml}": [
-      "prettier --write"
-    ]
   }
 }

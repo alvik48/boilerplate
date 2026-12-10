@@ -1,0 +1,13 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    // The contract test reads `generated/openapi.json`, which `openapi:generate`
+    // writes and `openapi:check` verifies. The file is gitignored, so a fresh copy
+    // has it only after Turbo runs this order. The file travels with the template,
+    // so a copied app keeps the order without a root `turbo.json` entry.
+    "test": {
+      "dependsOn": ["$TURBO_EXTENDS$", "openapi:check"]
+    }
+  }
+}

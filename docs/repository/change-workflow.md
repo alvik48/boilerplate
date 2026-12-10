@@ -16,7 +16,10 @@ Use this workflow when updating or extending existing code.
   repository root. Create the directory on demand; simple tasks do not require a
   plan file.
 - Use a descriptive, unique kebab-case task slug. Keep one plan per task and load
-  only the relevant plan when continuing work.
+  only the relevant plan when continuing work. Check `.agents/plans/` for an
+  existing plan on the same task before writing a new one.
+- A session working in a Git worktree reads and writes plans in the main
+  checkout by absolute path: the worktree has no copy of the ignored directory.
 - Record the scope, implementation steps, validation criteria, and current
   progress. Update completed steps, outstanding work, and relevant decisions as
   implementation proceeds so another session can resume the task.
@@ -53,6 +56,8 @@ automatically — nested instruction files must actually be opened.
   nearby source files.
 - Check whether the same pattern already exists in another app or package.
 - Check the worktree before editing so unrelated user changes are not reverted.
+  Other agent sessions may edit the same checkout at the same time: an error in a
+  file outside your change is usually theirs, mid-edit. Leave it alone.
 
 ## 2. Choose The Right Boundary
 
@@ -74,13 +79,11 @@ automatically — nested instruction files must actually be opened.
 
 ## 4. Validate Locally
 
-Use focused checks first:
+Use focused checks first, through Turbo so each task's dependencies (generated
+contracts, Prisma clients, dependency builds) run before it:
 
 ```sh
-pnpm --filter <package> lint
-pnpm --filter <package> typecheck
-pnpm --filter <package> test
-pnpm --filter <package> build
+pnpm exec turbo run lint typecheck test build --filter=<package>
 ```
 
 Then run broader checks when the change touches shared packages or multiple
@@ -91,6 +94,12 @@ pnpm lint
 pnpm typecheck
 pnpm test
 pnpm build
+```
+
+Before handing the change over, run the whole gate once:
+
+```sh
+pnpm verify
 ```
 
 For frontend UI changes, run the app and verify in a browser. For database
@@ -125,7 +134,7 @@ the reason when a code change has no external documentation impact.
 When finishing, report:
 
 - Files or packages changed.
-- Commands run and whether they passed.
+- Commands run and whether they passed, `pnpm verify` included.
 - Any skipped verification and why.
 - Any follow-up risk, especially migrations, env variables, or generated output.
 
