@@ -31,12 +31,12 @@ catalog:
 
   # NestJS runtime packages declare peer dependencies on each other, so they are
   # pinned exactly and bumped together. @nestjs/swagger tracks its own line.
-  '@nestjs/common': 11.1.26
-  '@nestjs/core': 11.1.26
-  '@nestjs/swagger': 11.4.4
+  '@nestjs/common': 11.2.12
+  '@nestjs/core': 11.2.12
+  '@nestjs/swagger': 11.4.8
 
   # Shared libraries
-  zod: 4.5.4
+  zod: 4.6.7
   '@types/mdast': 4.0.4
 
 allowedDeprecatedVersions:
@@ -46,3 +46,13 @@ allowedDeprecatedVersions:
 
 patchedDependencies:
   fumadocs-openapi@11.4.1: patches/fumadocs-openapi@11.4.1.patch
+
+# Security overrides for transitive dependencies whose parent pins an exact
+# vulnerable version, so no in-range update can reach the fix. Each is scoped to
+# that one parent and stays within the parent's major. Remove an entry once the
+# parent releases a version that carries the fix.
+overrides:
+  # fumadocs-openapi@11.4.1 (pinned for its local patch) -> @scalar/json-magic@0.13.5 pins undici 7.24.4.
+  '@scalar/json-magic@0.13.5>undici': ^7.30.5
+  # prisma@7.10.1 -> @prisma/config@7.10.1 pins effect 3.20.0 (ReDoS in Schema.TemplateLiteral).
+  '@prisma/config@7>effect': ^3.22.1

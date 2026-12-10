@@ -11,7 +11,7 @@ status: 'active'
 
 Run `pnpm docs:dev` from the repository root. The endpoint is
 `http://localhost:3002/mcp`; no backend listener or credential is required.
-Use the official `@modelcontextprotocol/sdk@1.30.0` client:
+Use the official `@modelcontextprotocol/sdk@1.32.2` client:
 
 ```ts
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';

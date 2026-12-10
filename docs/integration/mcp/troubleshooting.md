@@ -9,7 +9,7 @@ status: 'active'
 
 # MCP Troubleshooting
 
-The implementation pins official SDK `1.30.0`, whose latest negotiated protocol is
+The implementation pins official SDK `1.32.2`, whose latest negotiated protocol is
 `2025-11-25`. It also supports `2025-06-18`, `2025-03-26`, `2024-11-05` and
 `2024-10-07` through the SDK compatibility list. Automated tests exercise current
 SDK clients and `2025-03-26`. It does not advertise the later `2026-07-28` revision.

@@ -5,16 +5,16 @@ for public Integration, API and Repository sections. Local port: 3002.
 
 ## Compatibility
 
-Validated with Node.js 24.11.0, pnpm 10.20.0, Next.js 16.2.9, React 19.2.5,
-TypeScript 6.0.3 and Tailwind 4.2.4. Pinned documentation dependencies:
+Validated with Node.js 24.15.0, pnpm 10.20.0, Next.js 16.5.1, React 19.3.1,
+TypeScript 6.0.3 and Tailwind 4.3.5. Pinned documentation dependencies:
 
 | Package                     | Version            |
 | --------------------------- | ------------------ |
 | fumadocs-core / fumadocs-ui | 16.15.8            |
 | fumadocs-mdx                | 15.4.0             |
 | fumadocs-openapi            | 11.4.1             |
-| @modelcontextprotocol/sdk   | 1.30.0             |
-| @nestjs/swagger             | 11.4.4 (NestJS 11) |
+| @modelcontextprotocol/sdk   | 1.32.2             |
+| @nestjs/swagger             | 11.4.8 (NestJS 11) |
 
 ESM is used by the docs app/core/MCP; the shared API package is CommonJS-compatible
 for the backend template. The Next config is ESM. Build and prepare use Fumadocs'
