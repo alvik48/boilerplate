@@ -29,7 +29,10 @@ pnpm format
 pnpm --filter <package> format
 ```
 
-Formatting scripts write files.
+Formatting scripts write files. A package's `format` script runs Prettier from
+the package folder, where the root `.gitignore` and `.prettierignore` do not
+apply, so a package that builds into its own folder lists the output (`dist/`) in
+a local `.prettierignore`.
 
 Root `.prettierignore` excludes `.agents/skills` so repository-wide Prettier runs
 do not rewrite skill texts wholesale and bury the local edits marked inside them.
@@ -125,8 +128,8 @@ Enforcement is split by what each tool can actually decide.
 
 **`no-restricted-imports`** handles flat prohibitions on the import specifier
 alone: relative escapes out of a package at any depth, deep imports into another
-package's `src/**`, framework and ORM imports inside `domain/`, and Prisma
-outside the data layer. Note that its `patterns` use gitignore syntax, not
+package's `src/**`, framework, ORM and `@packages/db-*` imports inside
+`domain/`, and Prisma outside the data layer. Note that its `patterns` use gitignore syntax, not
 minimatch — `!(index)` is inert there, and a pattern like `../../packages/**` is
 anchored to exactly two levels.
 
@@ -201,13 +204,13 @@ importing file's location:
 | `no-circular`                    | error    | Import cycles                                                                                                       |
 | `not-to-dev-dep`                 | error    | Runtime code importing a devDependency                                                                              |
 | `no-orphans`                     | warn     | Modules nothing imports (package export entries excluded)                                                           |
-| `domain-stays-pure`              | error    | `domain/` reaching NestJS, Prisma or `data/`, **including transitively**                                            |
+| `domain-stays-pure`              | error    | `domain/` reaching NestJS, Prisma, `data/` or a DB package, **including transitively**                              |
 | `shared-must-not-reach-features` | error    | `src/shared` depending on `src/features`                                                                            |
 | `feature-entry-points-only`      | error    | Importing another feature's internals rather than its `index.ts` / `server.ts`                                      |
 | `no-sibling-package-escape`      | error    | `../../ui/src/lib/utils` — a sibling-package escape with no `packages/` segment, which defeats every string pattern |
 
-It runs against **resolved** paths, so aliases and re-export chains are followed
-rather than string-matched.
+It runs against **resolved** paths, so package exports and re-export chains are
+followed rather than string-matched. Apps declare no local path aliases.
 
 ### Cache Invalidation
 
@@ -229,13 +232,21 @@ pnpm lint                                    # warm the cache
 pnpm exec turbo run lint --dry=json          # every lint task must show MISS
 ```
 
-Note that a package-specific task entry such as `@apps/frontend.docs#lint`
-**replaces** the generic entry rather than merging with it, so its `inputs` must
-repeat the shared-config paths.
+The root `lint` inputs also list `.prettierrc`, because Prettier runs inside
+ESLint and a formatting change must re-run the lint.
+
+Note that a package-specific task entry such as `@apps/frontend.docs#lint` in the
+root `turbo.json` **replaces** the generic entry rather than merging with it, so
+its `inputs` must repeat the shared-config paths. Prefer a `turbo.json` in the
+package itself with `"extends": ["//"]` and `"$TURBO_EXTENDS$"` in `dependsOn`:
+it appends to the root `dependsOn` and keeps the root `inputs`. `api-contracts`,
+`docs-core`, `mcp` and every template do this. A template's file also travels
+with a copy, which a root `@apps/<template>#<task>` entry would not.
 
 ### Comments In `turbo.json`
 
-The root `turbo.json` must be strict JSON. `apps/frontend.docs/scripts/inventory.ts`
+The root `turbo.json` must be strict JSON; package `turbo.json` files may carry
+comments. `apps/frontend.docs/scripts/inventory.ts`
 reads it with `JSON.parse` to check that every HTTP service has an
 `#openapi:check` edge on `@apps/frontend.docs#docs:generate`, and `JSON.parse`
 rejects comments.
@@ -285,6 +296,14 @@ error rather than a warning. In practice the lint rules matter more than the
 tsconfig here: an unawaited promise in a service loses its error and its stack
 trace.
 
+Next.js apps typecheck `.next/types/**` as well as their sources, so their
+`typecheck` script is `next typegen && tsc --noEmit`. Without the `typegen`, a
+deleted route leaves its stale type file behind and `tsc` reports TS2307 against
+it. `next build` deletes and rewrites the same files, so a Next app's `build`
+depends on its `typecheck` (in the app's `turbo.json`, and for the docs app in
+the root one): run side by side, `tsc` loses a file it has already listed and
+fails with TS6053.
+
 When class fields assigned by the framework start tripping
 `strictPropertyInitialization`, use definite assignment (`declare` or `!`) on the
 individual field. Do not relax the shared config.
@@ -295,8 +314,12 @@ Run:
 
 ```sh
 pnpm test
-pnpm --filter <package> test
+pnpm exec turbo run test --filter=<package>
 ```
+
+A filtered `pnpm --filter <package> test` skips Turbo's `dependsOn`, so on a
+clean checkout the backend contract test runs before `openapi:check` and a DB
+package test before its build.
 
 Each template ships a working test setup, so an app copied from one is covered
 from the first commit rather than silently skipped by `turbo run test`:
@@ -305,13 +328,19 @@ from the first commit rather than silently skipped by `turbo run test`:
 | ------------------------- | --------------------------------------------------- | ------------------------------------------ |
 | `templates/apps.backend`  | Jest (`*.spec.ts` under `src/`)                     | `node --test` contract tests under `test/` |
 | `templates/apps.frontend` | `node --test` with `tsx` (`tests/*.test.ts`)        | Playwright (`pnpm test:browser`)           |
-| `templates/packages.db`   | `node --test` (`tests/*.test.mjs`, against `dist/`) | —                                          |
+| `templates/packages.db`   | `node --test` (`tests/*.test.mjs`, against `dist/`) | Loads both the ESM and the CommonJS build  |
 
 `node --test` and Playwright mirror what `apps/frontend.docs` already uses. Do
 not introduce Vitest.
 
 `test:browser` is a separate task from `test`; `turbo run test` does not imply
-it. Both run in CI.
+it. Both run in `pnpm verify` and in CI.
+
+Tests that need a database run as the `test:integration` task, which is never
+cached and passes `DATABASE_URL_TEST` through Turbo's strict env mode. No package
+defines it yet, and `pnpm verify` does not run it: add it to the verify script
+once CI provides a test database. See
+[backend.md](backend.md#database-integration-tests).
 
 Add tests proportionally to risk:
 
@@ -326,26 +355,54 @@ Run:
 
 ```sh
 pnpm build
-pnpm --filter <package> build
+pnpm exec turbo run build --filter=<package>
 ```
 
 Turbo build outputs include `dist/**` and `.next/**` while excluding
-`.next/cache/**`.
+`.next/cache/**` and `.next/dev/**`. `next dev` writes its Turbopack output to
+`.next/dev`; cached with the build, it made each Next app's cache entry
+gigabytes instead of megabytes. The root `turbo.json` also caps the local cache
+with `cacheMaxSize` (10GB) and `cacheMaxAge` (14 days), which Turbo enforces at
+the start of each run.
+
+The `build` inputs add `.env*` files and the shared TypeScript configs to the
+default inputs. Next inlines `NEXT_PUBLIC_*` values at build time, so an env
+file edit must miss the cache; see [env.md](env.md). The root
+`@apps/frontend.docs#build` entry repeats both, because it replaces the generic
+inputs.
+
+## The Verify Gate
+
+```sh
+pnpm verify          # every gate
+pnpm verify static   # everything but the browser suites
+pnpm verify browser  # only the browser suites
+```
+
+`pnpm verify` runs `bin/repository.verify.sh`, which owns the gate list and its
+order: the subagent generator, `turbo run lint typecheck test build`,
+`pnpm deps:check`, `pnpm docs:check`, `turbo run test:browser`, then a check
+that the run changed no file. Every gate runs even when an earlier one fails, and
+the run ends with the list of the failed ones, so one run reports all of them.
+
+The last gate compares the working tree before and after the checks rather than
+against `HEAD`, so uncommitted work does not fail it; a failure prints only the
+paths that changed during the run. A green run therefore cannot depend on an
+autofix or a generator rewriting a tracked file.
 
 ## Continuous Integration
 
 `.github/workflows/ci.yml` runs on pushes to `main` and on every pull request,
-in two jobs:
+in two jobs that both call the verify script, so CI and a local run check the
+same gates:
 
-- **verify** — `turbo run lint typecheck test build`, then `pnpm deps:check` and
-  `pnpm docs:check`, then `git diff --exit-code` so a green run cannot depend on
-  an autofix applied inside the runner.
-- **browser** — installs Chromium and runs `turbo run test:browser`, uploading
-  the Playwright report on failure.
+- **verify** — `pnpm verify static`.
+- **browser** — installs Chromium, runs `pnpm verify browser` and uploads the
+  Playwright report on failure.
 
 They are separate jobs on purpose: `turbo run test` does **not** imply
 `test:browser`, and a browser-download outage must not block the type and lint
-signal.
+signal. Both take Node.js from `.nvmrc`.
 
 Making these **required status checks** is a GitHub branch-protection setting
 that has to be enabled in repository settings. It cannot be committed.
@@ -358,6 +415,24 @@ over staged files.
 ```sh
 pnpm exec lint-staged
 ```
+
+lint-staged checks each staged file against the configuration closest to it,
+runs that configuration's tasks from its own directory, and never merges two
+configurations. Every package with a `format` script therefore has its own
+`lint-staged.config.mjs`, built from `packageTasks` in the root
+`lint-staged.config.mjs`:
+
+- Prettier formats every staged source file and reads the package's own
+  `.prettierignore`, as `pnpm format` does from the same directory.
+- ESLint checks only the staged files the package's `lint` script covers, through
+  `config/eslint.config.hook.mjs`: the package's own `eslint.config.mjs` with the
+  type-aware rules switched off. A package config fits this split; the root fast
+  config matches repository-relative paths and would not.
+
+The root configuration covers the root files, `config/`, and the packages without
+a `format` script (`eslint-config`, `typescript-config`, the DB template), with
+`config/eslint.config.fast.mjs`. A new package copied from a template brings its
+`lint-staged.config.mjs` along; keep its pattern equal to the `lint` script.
 
 The hook previously ran `pnpm build && pnpm lint`. Swapping that for
 `turbo run lint typecheck` would not have helped: `@apps/frontend.docs#lint`
@@ -384,7 +459,9 @@ program than the project and silently changes the result. If typechecking belong
 in a hook at all, run `tsc -p <project> --noEmit` with the project's generated
 artifacts already present.
 
-Commitlint extends conventional commits and requires a non-empty scope:
+Commitlint extends conventional commits and requires a non-empty scope. Use the
+package folder name as the scope, and `repository` for root files, `config/`,
+`bin/` and changes spanning the whole workspace:
 
 ```text
 feat(frontend.admin): add shell navigation
@@ -411,8 +488,7 @@ A code change is complete when:
 - Cross-package dependencies are declared with `workspace:*`.
 - Generated files were regenerated, not hand-edited.
 - `.env` files and secrets were not committed.
-- Relevant format, lint, typecheck, build, test, and `pnpm deps:check` commands
-  passed.
+- `pnpm verify` passed, after formatting the changed files.
 - Any skipped verification is explicitly reported with the reason.
 - User-facing frontend changes were checked in a browser when a dev server can
   run.

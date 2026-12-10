@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { runInTransaction } from '../dist/src/transactions.js';
+import { runInTransaction } from '../dist/esm/src/transactions.js';
 
 // A stand-in for PrismaClient. Only $transaction is exercised, and the point is
 // the wiring: that the transaction-scoped client reaches the callback and the

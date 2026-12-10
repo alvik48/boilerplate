@@ -2,6 +2,11 @@
 import { reactLibraryConfig } from '@packages/eslint-config/react-library';
 
 export default [
+  {
+    // Tool configuration: the shared config gives type information to .ts and
+    // .tsx files only.
+    ignores: ['lint-staged.config.mjs'],
+  },
   ...reactLibraryConfig(import.meta.dirname),
   {
     // Registry code is vendored from shadcn and refreshed through its CLI, so it

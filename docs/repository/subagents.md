@@ -121,7 +121,7 @@ silently diverges from [quality.md](quality.md).
 State what **not** to do when the trap is invisible from the document alone.
 `verify-runner` is told never to run a writing command, because `lint:fix` and
 `format` both look like reasonable ways to satisfy a failing gate and both
-invalidate the `git diff --exit-code` gate that follows.
+fail the last `pnpm verify` gate, which checks that the run changed no file.
 
 ## Current Subagents
 

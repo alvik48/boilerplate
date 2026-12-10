@@ -101,6 +101,7 @@ const EXPECTED = {
   'controller-sequential.ts': 'architecture/thin-controller',
   'deep-package-import.ts': 'no-restricted-imports',
   'domain/data-layer-import.ts': 'no-restricted-imports',
+  'domain/db-package-import.ts': 'no-restricted-imports',
   'domain/framework-import.ts': 'no-restricted-imports',
   'domain/prisma-import.ts': 'no-restricted-imports',
   'prisma-in-service.ts': 'no-restricted-imports',

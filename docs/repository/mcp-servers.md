@@ -59,6 +59,10 @@ Build the index once per clone:
 pnpm codegraph:init
 ```
 
+CodeGraph sends usage telemetry unless `CODEGRAPH_TELEMETRY=0` is set. The
+`codegraph` entry in `.mcp.json` and `bin/codegraph.init.sh` both set it; export
+`CODEGRAPH_TELEMETRY=1` to opt in.
+
 This is not part of `prepare`, so `pnpm install` does not pay for it — see the
 header of [`bin/codegraph.init.sh`](../../bin/codegraph.init.sh). The index lives
 in `.codegraph/` and is gitignored; `pnpm exec codegraph index --force` rebuilds

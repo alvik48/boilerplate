@@ -48,7 +48,7 @@ export const RESTRICTED_IMPORTS_DOMAIN = {
         'Domain code must not import @nestjs/*. It holds business invariants, calculations and state transitions as plain functions and classes, testable without HTTP. See docs/repository/backend.md, "Layer Responsibilities".',
     },
     {
-      group: ['**/data/**', '**/*.repository', '**/generated/prisma/**'],
+      group: ['**/data/**', '**/*.repository', '**/generated/prisma/**', '@packages/db-*'],
       message:
         'Domain code must not reach into the data layer; the dependency runs the other way. See docs/repository/backend.md, "Layer Responsibilities".',
     },

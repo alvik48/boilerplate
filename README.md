@@ -31,6 +31,10 @@ for the current task.
   package workflow.
 - [docs/repository/env.md](docs/repository/env.md) - `.env` placement,
   examples, and secrets policy.
+- [docs/repository/deployment.md](docs/repository/deployment.md) - PM2
+  services, first installation, and the `bin/update.sh` server update.
+- [docs/repository/docs-deployment.md](docs/repository/docs-deployment.md) -
+  documentation releases, the reverse proxy and rollback.
 - [docs/repository/quality.md](docs/repository/quality.md) - ESLint, Prettier,
   typechecking, tests, and Definition of Done.
 - [docs/repository/skills.md](docs/repository/skills.md) - available local
@@ -74,6 +78,8 @@ for the current task.
   If it touches shared UI, also inspect `packages/ui`.
 - Database task: add [docs/repository/databases.md](docs/repository/databases.md)
   and [docs/repository/env.md](docs/repository/env.md).
+- Deployment or PM2 task: add
+  [docs/repository/deployment.md](docs/repository/deployment.md).
 - Build, lint, type, or test task: add
   [docs/repository/quality.md](docs/repository/quality.md) and
   [docs/repository/commands.md](docs/repository/commands.md).
@@ -121,6 +127,7 @@ pnpm lint
 pnpm typecheck
 pnpm test
 pnpm format
+pnpm verify
 pnpm docs:dev
 pnpm docs:check
 pnpm docs:build
@@ -152,8 +159,8 @@ A change is done only when:
 - Shared code is placed in `packages/*` and exported through package exports.
 - `.env` files are not committed, and required variables are documented in a
   local `.env.example`.
-- Lint, typecheck, build, and relevant tests have been run or the reason they
-  could not run is documented.
+- `pnpm verify` has passed, or the gates that could not run and the reason are
+  reported.
 - Generated files are not edited by hand.
 - Cross-package dependencies are declared with `workspace:*`.
 

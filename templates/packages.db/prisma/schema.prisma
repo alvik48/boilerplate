@@ -2,8 +2,14 @@
 // Configuration
 
 generator client {
-  provider = "prisma-client"
-  output   = "../generated/prisma"
+  provider            = "prisma-client"
+  output              = "../generated/prisma"
+  // The package is built twice, as ESM and as CommonJS, from this one client.
+  // The "esm" format emits `import.meta`, which the CommonJS build rejects; the
+  // "cjs" format differs from it only there and in the runtime files it loads,
+  // and its `.js` specifiers resolve in both builds.
+  moduleFormat        = "cjs"
+  importFileExtension = "js"
 }
 
 datasource db {

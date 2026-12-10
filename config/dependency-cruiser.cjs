@@ -4,7 +4,7 @@
  * `no-restricted-imports` sees only the import STRING, never the importing
  * file's location, so every rule phrased "...from outside its own X" is
  * inexpressible there. dependency-cruiser correlates importer and target and
- * resolves modules, so it can also follow aliases (`@/...`) and re-export chains
+ * resolves modules, so it can also follow package exports and re-export chains
  * rather than string-matching them.
  *
  * Run this from the repository root, which `pnpm deps:check` does. Every path
@@ -110,7 +110,7 @@ module.exports = {
         'Domain code holds business invariants as plain functions and classes, testable without HTTP and without a database. See docs/repository/backend.md, "Layer Responsibilities".',
       from: { path: '/domain/' },
       to: {
-        path: '(^|/)node_modules/(@nestjs|@prisma)/|/data/|/generated/prisma/',
+        path: '(^|/)node_modules/(@nestjs|@prisma)/|/data/|/generated/prisma/|^(packages/db-[^/]+|templates/packages\\.db)/',
       },
     },
     {
@@ -162,8 +162,8 @@ module.exports = {
     },
     tsPreCompilationDeps: true,
     combinedDependencies: true,
-    // Resolve through each package's own tsconfig so aliases (@/...) and
-    // workspace package names are followed rather than string-matched.
+    // Follow workspace package exports and relative app imports rather than
+    // string-matching their specifiers. Apps declare no local path aliases.
     enhancedResolveOptions: {
       exportsFields: ['exports'],
       conditionNames: ['import', 'require', 'node', 'default', 'types'],

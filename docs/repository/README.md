@@ -40,6 +40,7 @@ for the current task.
 | Change an external contract | [documentation.md](documentation.md), [integration index](../integration/README.md), affected integration guides             |
 | Choose AI skills or MCP     | [skills.md](skills.md), [mcp-servers.md](mcp-servers.md)                                                                     |
 | Author or select a subagent | [subagents.md](subagents.md), [skills.md](skills.md)                                                                         |
+| Deploy, update or PM2 work  | [deployment.md](deployment.md), [docs-deployment.md](docs-deployment.md), [env.md](env.md)                                   |
 
 ## Path-Based Routing
 
@@ -47,14 +48,18 @@ The matrix above keys off how a task is described, which fails when the request
 names no architecture at all — "добавь фильтр пользователей" matches no row.
 Route by the paths the change actually touches:
 
-| Touched path                                                                            | Also load                                            | Skills                                                                                           |
-| --------------------------------------------------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `apps/backend.*/**`, `templates/apps.backend/**`                                        | [backend.md](backend.md)                             | `nestjs-best-practices`, `node` (as edited — see [skills.md](skills.md#origins-and-local-edits)) |
-| `apps/frontend.*/**`, `templates/apps.frontend/**`                                      | [frontend.md](frontend.md)                           | `next-cache-components-*`, `next-devtools` MCP                                                   |
-| `packages/ui/**`                                                                        | [frontend.md](frontend.md)                           | `shadcn`, `frontend-design`                                                                      |
-| `packages/db-*/**`, `**/*.prisma`                                                       | [databases.md](databases.md), [env.md](env.md)       | `prisma-client-api`, `prisma-cli`                                                                |
-| `packages/eslint-config/**`, `packages/typescript-config/**`, `turbo.json`, `config/**` | [quality.md](quality.md), [commands.md](commands.md) | `turborepo`                                                                                      |
-| `docs/integration/**`, any external contract                                            | [documentation.md](documentation.md)                 | —                                                                                                |
+| Touched path                                                                            | Also load                                                                                                            | Skills                                                                                           |
+| --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `apps/backend.*/**`, `templates/apps.backend/**`                                        | [backend.md](backend.md)                                                                                             | `nestjs-best-practices`, `node` (as edited — see [skills.md](skills.md#origins-and-local-edits)) |
+| `apps/frontend.*/**`, `templates/apps.frontend/**`                                      | [frontend.md](frontend.md)                                                                                           | `next-cache-components-*`, `next-devtools` MCP                                                   |
+| `packages/ui/**`                                                                        | [frontend.md](frontend.md)                                                                                           | `shadcn`, `frontend-design`                                                                      |
+| `packages/db-*/**`, `**/*.prisma`                                                       | [databases.md](databases.md), [env.md](env.md)                                                                       | `prisma-client-api`, `prisma-cli`                                                                |
+| `packages/eslint-config/**`, `packages/typescript-config/**`, `turbo.json`, `config/**` | [quality.md](quality.md), [commands.md](commands.md)                                                                 | `turborepo`                                                                                      |
+| `docs/integration/**`, any external contract                                            | [documentation.md](documentation.md)                                                                                 | —                                                                                                |
+| `**/.env.example`, a new `process.env` read                                             | [env.md](env.md)                                                                                                     | —                                                                                                |
+| `templates/**`                                                                          | [templates.md](templates.md)                                                                                         | —                                                                                                |
+| `apps/frontend.docs/**`, `packages/docs-core/**`, `packages/mcp/**`                     | [documentation.md](documentation.md), [docs-deployment.md](docs-deployment.md), [mcp-extending.md](mcp-extending.md) | —                                                                                                |
+| `bin/**`, `ecosystem.config.cjs`, `.github/**`                                          | [deployment.md](deployment.md), [quality.md](quality.md)                                                             | —                                                                                                |
 
 Rows are additive to the baseline above, and to each other: a change touching a
 backend app and a DB package loads both.
@@ -73,17 +78,33 @@ backend app and a DB package loads both.
   `docs/integration/` with API, event, webhook, MCP, SDK, and other external
   contract or behavior changes in the same change.
 - Prefer exact package paths and commands over generic advice.
+- Everything under `docs/` is published. Never write hosts, IP addresses,
+  server paths, internal service addresses or secret values into it.
+
+## Large Documents
+
+Some files cost far more context than they return. Search them or read a range;
+never load them whole:
+
+- Generated output: `generated/**` in any package, including the OpenAPI
+  contracts and the Prisma client.
+- Vendored shadcn components under `packages/ui/src/components/**`; read the one
+  you change.
+- `pnpm-lock.yaml`.
+- Build output: `dist/**`, `.next/**`, `.source/**`.
 
 ## Current Repository Facts
 
-- Package manager: `pnpm@10.20.0`.
+- Package manager: `pnpm@10.20.0`. Node.js: the version in `.nvmrc`.
+- Repository gate: `pnpm verify` (`bin/repository.verify.sh`), also run by CI.
 - Build orchestration: Turborepo.
 - Workspaces: `apps/*`, `packages/*`, `templates/*`.
 - Templates: `templates/apps.backend`, `templates/apps.frontend`,
   `templates/packages.db`.
 - Shared configs: `packages/eslint-config`, `packages/typescript-config`.
 - Relocated tool configs: `config/dependency-cruiser.cjs`,
-  `config/eslint.config.fast.mjs`, `config/commitlint.config.js`. Each is passed
+  `config/eslint.config.fast.mjs`, `config/eslint.config.hook.mjs`,
+  `config/commitlint.config.js`. Each is passed
   by explicit path from its caller.
 - Shared UI: `packages/ui`.
 - Project skills, frozen in Git and available after cloning: `.agents/skills/*`.
@@ -104,6 +125,7 @@ backend app and a DB package loads both.
 
 - [Publication ownership and validation](documentation.md).
 - [Node deployment and CI commands](docs-deployment.md).
+- [Server installation and updates](deployment.md).
 - [Extending MCP tools and authorization](mcp-extending.md).
 - [Consumer MCP onboarding](../integration/mcp/README.md).
 

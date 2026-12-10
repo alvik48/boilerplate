@@ -20,8 +20,12 @@ module.exports = {
   apps: [
     {
       name: 'frontend_docs',
-      cwd: './apps/frontend.docs/dist/deploy',
-      script: 'apps/frontend.docs/server.js',
+      // `docs:package` publishes each release under dist/deploy/releases and
+      // points dist/deploy/current at it. start.mjs resolves that link once, so a
+      // later publication never swaps files under the running process; the
+      // restart in bin/update.sh moves it to the new release.
+      cwd: './apps/frontend.docs',
+      script: 'scripts/start.mjs',
       instances: 1,
       exec_mode: 'fork',
       env: { NODE_ENV: 'production', PORT: 3002, HOSTNAME: '127.0.0.1' },

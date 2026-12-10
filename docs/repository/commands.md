@@ -16,7 +16,9 @@ Run from the repository root unless noted.
 pnpm install
 ```
 
-The repository declares `packageManager: pnpm@10.20.0`.
+The repository declares `packageManager: pnpm@10.20.0` and pins Node.js in
+`.nvmrc`, which CI reads too; `engines.node` in `package.json` states the
+minimum.
 
 ## Root Commands
 
@@ -29,6 +31,7 @@ pnpm lint:fix
 pnpm test
 pnpm typecheck
 pnpm deps:check
+pnpm verify
 ```
 
 Root scripts delegate to Turbo:
@@ -40,6 +43,10 @@ Root scripts delegate to Turbo:
 - `lint:fix`: `turbo run lint:fix`
 - `test`: `turbo run test`
 - `typecheck`: `turbo run typecheck`
+
+`verify` runs `bin/repository.verify.sh`, every gate a change has to pass, in
+one run that reports all failures. CI runs the same script. See
+[quality.md](quality.md#the-verify-gate).
 
 `deps:check` runs dependency-cruiser directly rather than through Turbo: it
 cruises the whole graph from the root in one pass, so a per-package task would
@@ -72,6 +79,16 @@ pnpm --filter @apps/frontend.example typecheck
 
 pnpm --filter @packages/ui lint
 pnpm --filter @packages/ui typecheck
+```
+
+A filtered pnpm script runs that one script and skips Turbo's `dependsOn`. On a
+clean checkout a task that needs generated output or a dependency's `dist/` then
+fails, for example a DB package's `build` with TS2307 because its Prisma client
+was never generated. Run such a task through Turbo with the same filter:
+
+```sh
+pnpm exec turbo run typecheck --filter=@packages/db-example
+pnpm exec turbo run test --filter=@apps/backend.example
 ```
 
 For packages changed in a branch, use Turbo affected mode when appropriate:
@@ -159,8 +176,9 @@ Force a full rebuild with `pnpm exec codegraph index --force`. See
 ## Commit Hooks
 
 Husky pre-commit runs `lint-staged`: Prettier plus a syntax-only ESLint pass over
-staged files, using `config/eslint.config.fast.mjs`. Type-aware lint,
-typecheck, build and tests run in CI. See
+staged files. Each package's `lint-staged.config.mjs` runs its own ESLint config
+with type information off; root files use `config/eslint.config.fast.mjs`.
+Type-aware lint, typecheck, build and tests run in `pnpm verify` and CI. See
 [quality.md](quality.md#pre-commit-and-commit-messages).
 
 ```sh
@@ -174,6 +192,17 @@ and must use a non-empty conventional commit scope, for example:
 feat(frontend.admin): add dashboard shell
 fix(db-core): correct migration index
 ```
+
+## Deployment Commands
+
+```sh
+bin/update.sh
+bin/pm2.start.sh
+bin/pm2.restart.sh
+```
+
+`bin/update.sh` updates a server checkout and restarts PM2. See
+[deployment.md](deployment.md).
 
 ## Documentation Commands
 

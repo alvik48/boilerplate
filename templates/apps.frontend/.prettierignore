@@ -1,0 +1,6 @@
+# `pnpm format` runs Prettier from this directory, where it reads neither the root
+# .gitignore nor the root .prettierignore.
+.next/
+next-env.d.ts
+playwright-report/
+test-results/

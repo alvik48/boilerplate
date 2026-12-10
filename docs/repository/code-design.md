@@ -14,6 +14,19 @@ layer contracts that differ per stack live in [backend.md](backend.md) and
 
 Load this document for **every** code change.
 
+## Code Layout
+
+Keep small the amount of code that must be read to make one change. That is a
+function of cohesion, not of line count.
+
+- Split by feature or responsibility, **never** by type. No catch-all
+  `helpers.ts` or `utils.ts` that everything imports; those make the reader open
+  more files, not fewer.
+- Follow the layout already established in the directory you are editing (each
+  stack document states it) rather than inventing a new one.
+- Co-locate tests next to the code they cover, in the form the package's test
+  runner picks up; see [quality.md](quality.md#tests).
+
 ## Decomposition Criteria
 
 Split a file when any of these holds:
@@ -34,7 +47,7 @@ Do not split a file to satisfy a counter. Splitting on line count alone produces
 fragments that must be read together, which is worse than the long file.
 
 Exempt from the thresholds: generated code, shadcn-vendored components under
-`packages/ui/src/components/**`, config, and declarative files.
+`packages/ui/src/components/**`, tests, config, and declarative files.
 
 ## Anti-Over-Engineering
 

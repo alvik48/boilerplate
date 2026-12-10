@@ -6,7 +6,8 @@ packages:
 # Single source of truth for versions used by more than one workspace package.
 # Packages reference these with the "catalog:" specifier instead of a literal
 # range, so a version is bumped here once rather than in every manifest.
-# Dependencies used by only one package stay declared in that package.
+# Dependencies used by only one package stay declared in that package; a
+# template counts every app or package copied from it as another consumer.
 catalog:
   # Toolchain. TypeScript is pinned exactly because typescript-eslint declares
   # `typescript: ">=4.8.4 <6.1.0"`; a caret range would silently admit 6.1 and
@@ -15,6 +16,8 @@ catalog:
   eslint: ^10.10.0
   prettier: ^3.9.6
   '@types/node': ^25.6.0
+  tsx: 4.23.13
+  '@playwright/test': 1.63.0
 
   # React and Next.js
   next: ^16.3.4
@@ -22,6 +25,7 @@ catalog:
   react-dom: ^19.2.8
   '@types/react': ^19.2.18
   '@types/react-dom': ^19.2.7
+  server-only: ^0.0.1
 
   # UI
   tailwindcss: ^4.3.3
@@ -33,7 +37,33 @@ catalog:
   # pinned exactly and bumped together. @nestjs/swagger tracks its own line.
   '@nestjs/common': 11.2.12
   '@nestjs/core': 11.2.12
+  '@nestjs/platform-express': 11.2.12
+  '@nestjs/testing': 11.2.12
   '@nestjs/swagger': 11.4.8
+  '@nestjs/config': 4.0.4
+
+  # The rest of a NestJS app. The backend template is their only consumer here,
+  # but every app copied from it is another one, so the template and its copies
+  # stay on one version.
+  '@nestjs/cli': 11.0.24
+  '@nestjs/schematics': 11.1.0
+  reflect-metadata: ^0.2.2
+  rxjs: ^7.8.1
+  jest: ^30.5.1
+  ts-jest: ^29.4.12
+  '@types/jest': ^30.0.0
+  source-map-support: ^0.5.21
+  ts-loader: ^9.6.2
+  ts-node: ^10.9.2
+  tsconfig-paths: ^4.2.0
+
+  # Prisma's CLI, client and driver adapters are released together and must
+  # stay on one version. Every database package copied from the template uses
+  # them.
+  prisma: ^7.10.0
+  '@prisma/client': ^7.10.0
+  '@prisma/adapter-pg': ^7.10.0
+  dotenv: ^17.3.1
 
   # Shared libraries
   zod: 4.6.7

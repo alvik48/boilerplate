@@ -12,7 +12,7 @@
     "start": "next start --port 3001",
     "test": "node --import tsx --test tests/*.test.ts",
     "test:browser": "playwright test",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
     "@packages/ui": "workspace:*",
@@ -20,12 +20,12 @@
     "next": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
-    "server-only": "^0.0.1"
+    "server-only": "catalog:"
   },
   "devDependencies": {
     "@packages/eslint-config": "workspace:*",
     "@packages/typescript-config": "workspace:*",
-    "@playwright/test": "1.63.0",
+    "@playwright/test": "catalog:",
     "@tailwindcss/postcss": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
@@ -33,7 +33,7 @@
     "eslint": "catalog:",
     "prettier": "catalog:",
     "tailwindcss": "catalog:",
-    "tsx": "^4.21.1",
+    "tsx": "catalog:",
     "typescript": "catalog:"
   }
 }

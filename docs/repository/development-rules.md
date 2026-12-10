@@ -66,11 +66,11 @@ filtered `dev` command for the app you are touching.
   needs them.
 - Do not rely on transitive dependencies from another workspace package.
 - Keep runtime dependencies and devDependencies separated.
-- Declare a dependency in every package that imports it, even when the root
-  manifest already depends on it. Node resolution walks up to the repository
-  root, so an undeclared dependency appears to work locally but is a phantom
-  dependency: it disappears from pruned installs such as `pnpm deploy`, and it
-  hides the package from Turbo's per-package cache key.
+- Declare a dependency in every package that imports it or calls its binary,
+  even when the root manifest already depends on it. Node resolution walks up to
+  the repository root, so an undeclared dependency appears to work locally but is
+  a phantom dependency: it disappears from pruned installs such as `pnpm deploy`,
+  and it hides the package from Turbo's per-package cache key.
 - When a dependency is used by more than one package, declare its version once
   in the `catalog:` block of `pnpm-workspace.yaml` and reference it from each
   manifest as `"catalog:"`. Bump the version in the catalog only. Dependencies
@@ -78,6 +78,10 @@ filtered `dev` command for the app you are touching.
 - Keep packages that declare peer dependencies on each other, such as the
   `@nestjs/*` runtime packages, pinned to one exact version and bump them
   together.
+- After any install that re-resolves the lockfile, compare the resolved versions
+  in `pnpm-lock.yaml` before and after. A plain `pnpm install` after moving a
+  package, or `--lockfile-only` after changing specifiers, can lift transitive
+  versions in unrelated packages.
 
 ## Code Ownership Rules
 

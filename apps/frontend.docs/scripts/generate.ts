@@ -11,6 +11,7 @@ import { descriptorCatalog, documentationTools } from '@packages/mcp';
 
 import { externalContracts, services } from '../services.js';
 
+import { contentFiles } from './content.js';
 import { validateInventory } from './inventory.js';
 
 const navigationSchema = z.object({
@@ -99,7 +100,7 @@ export const generate = async () => {
     contracts: externalContracts,
   });
 
-  return { manifest, catalog };
+  return { manifest, catalog, content: contentFiles(manifest.documents) };
 };
 
 const writeChanged = async (file: string, content: string) => {
@@ -113,21 +114,8 @@ const writeChanged = async (file: string, content: string) => {
 };
 
 export const publish = async () => {
-  const { manifest, catalog } = await generate();
+  const { manifest, catalog, content: files } = await generate();
   const output = path.join(appRoot, 'generated');
-  const files = new Map<string, string>();
-
-  for (const doc of manifest.documents) {
-    const slug = doc.path.slice('/docs'.length);
-    const file = slug ? slug.slice(1) + (doc.sourcePath.endsWith('/README.md') ? '/index.md' : '.md') : 'index.md';
-
-    files.set(
-      `content/${file}`,
-      `---\n${Object.entries({ id: doc.id, title: doc.title, description: doc.description })
-        .map(([key, value]) => `${key}: ${JSON.stringify(value)}`)
-        .join('\n')}\n---\n\n${doc.markdown.replace(/^# .*\n+/, '')}`,
-    );
-  }
 
   files.set('catalog.json', stableJson(catalog));
   files.set('content/meta.json', stableJson({ pages: ['index', 'integration', 'api', 'repository', '...'] }));

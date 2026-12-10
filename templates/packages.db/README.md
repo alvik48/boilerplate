@@ -33,3 +33,9 @@ const db = createPrismaClient(process.env.POSTGRES_URL!);
 ```
 
 The package re-exports all generated types (models, enums, `Prisma.*` namespace).
+
+The package is built twice: `dist/esm` for the `import` condition and `dist/cjs`
+for `require`, so CommonJS apps such as the NestJS backend template load it too.
+Both builds compile the same generated client; see the generator comment in
+`prisma/schema.prisma`. Build it through Turbo, which generates the client
+first: `pnpm exec turbo run build --filter=@packages/<db_name>`.

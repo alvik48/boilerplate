@@ -1,9 +1,12 @@
 {
-  "$schema": "https://turbo.build/schema.json",
+  "$schema": "https://turborepo.com/schema.json",
+  "cacheMaxSize": "10GB",
+  "cacheMaxAge": "14d",
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "outputs": ["dist/**", ".next/**", "!.next/cache/**"]
+      "inputs": ["$TURBO_DEFAULT$", ".env*", "$TURBO_ROOT$/packages/typescript-config/*.json"],
+      "outputs": ["dist/**", ".next/**", "!.next/cache/**", "!.next/dev/**"]
     },
     "dev": {
       "cache": false,
@@ -20,7 +23,8 @@
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/packages/eslint-config/*.mjs",
         "$TURBO_ROOT$/packages/eslint-config/rules/**",
-        "$TURBO_ROOT$/packages/eslint-config/package.json"
+        "$TURBO_ROOT$/packages/eslint-config/package.json",
+        "$TURBO_ROOT$/.prettierrc"
       ]
     },
     "lint:fix": {
@@ -36,6 +40,12 @@
       "persistent": true
     },
     "test": {
+      "outputs": []
+    },
+    "test:integration": {
+      "dependsOn": ["^build"],
+      "cache": false,
+      "env": ["DATABASE_URL_TEST"],
       "outputs": []
     },
     "test:cov": {
@@ -108,10 +118,12 @@
       "outputs": []
     },
     "@apps/frontend.docs#build": {
-      "dependsOn": ["^build", "docs:prepare"],
+      "dependsOn": ["^build", "docs:prepare", "typecheck"],
       "inputs": [
         "$TURBO_DEFAULT$",
         "!next-env.d.ts",
+        ".env*",
+        "$TURBO_ROOT$/packages/typescript-config/*.json",
         "$TURBO_ROOT$/docs/**",
         "$TURBO_ROOT$/README.md",
         "$TURBO_ROOT$/turbo.json",
@@ -175,6 +187,7 @@
         "$TURBO_ROOT$/packages/eslint-config/*.mjs",
         "$TURBO_ROOT$/packages/eslint-config/rules/**",
         "$TURBO_ROOT$/packages/eslint-config/package.json",
+        "$TURBO_ROOT$/.prettierrc",
         "$TURBO_ROOT$/docs/**",
         "$TURBO_ROOT$/README.md",
         "$TURBO_ROOT$/turbo.json",
@@ -202,63 +215,9 @@
     },
     "docs:package": {
       "dependsOn": ["build"],
+      "cache": false,
       "outputs": ["dist/deploy/**"],
       "inputs": ["$TURBO_DEFAULT$", "!next-env.d.ts"]
-    },
-    "@packages/api-contracts#test": {
-      "dependsOn": ["build"],
-      "outputs": []
-    },
-    "@packages/api-contracts#typecheck": {
-      "dependsOn": ["build"],
-      "outputs": []
-    },
-    "@packages/api-contracts#lint": {
-      "dependsOn": ["build"],
-      "outputs": []
-    },
-    "@packages/api-contracts#lint:fix": {
-      "dependsOn": ["build"],
-      "cache": false,
-      "outputs": []
-    },
-    "@packages/docs-core#test": {
-      "dependsOn": ["build"],
-      "outputs": []
-    },
-    "@packages/docs-core#typecheck": {
-      "dependsOn": ["build"],
-      "outputs": []
-    },
-    "@packages/docs-core#lint": {
-      "dependsOn": ["build"],
-      "outputs": []
-    },
-    "@packages/docs-core#lint:fix": {
-      "dependsOn": ["build"],
-      "cache": false,
-      "outputs": []
-    },
-    "@packages/mcp#test": {
-      "dependsOn": ["build"],
-      "outputs": []
-    },
-    "@packages/mcp#typecheck": {
-      "dependsOn": ["build"],
-      "outputs": []
-    },
-    "@packages/mcp#lint": {
-      "dependsOn": ["build"],
-      "outputs": []
-    },
-    "@packages/mcp#lint:fix": {
-      "dependsOn": ["build"],
-      "cache": false,
-      "outputs": []
-    },
-    "@apps/backend-template#test": {
-      "dependsOn": ["openapi:check"],
-      "outputs": []
     },
     "test:browser": {
       "cache": false,

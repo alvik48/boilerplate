@@ -19,27 +19,37 @@ specifically bite a runner.
 ## Gates, in order
 
 ```sh
-pnpm exec turbo run lint typecheck test build
-pnpm deps:check
-pnpm docs:check
-pnpm exec turbo run test:browser
-git diff --exit-code
+pnpm verify
 ```
+
+`pnpm verify` runs `bin/repository.verify.sh`, the same script CI runs. It holds
+the gate list and its order — read the script rather than assuming the list.
+Every gate runs even when an earlier one fails, and the run ends with the list of
+failed gates, so one run is the whole report. Re-run a single gate on its own
+only to see more of its output: the last gate, the working-tree comparison,
+exists only inside the script.
 
 ## Traps
 
-- **`turbo run test` does not imply `test:browser`.** They are separate tasks.
-  Gate 4 exists because gate 1 would otherwise never run the Playwright suites.
-- **Never run `lint:fix`, `format`, or any other writing form.** `lint` is
-  check-only in every package on purpose, so a green result means the source is
-  clean rather than that ESLint repaired it in your working copy. Writing also
-  invalidates gate 5.
-- **Chromium may be missing.** That makes gate 4 a _skipped_ gate, not a failed
-  one. Report it as skipped, with
+- **`turbo run test` does not imply `test:browser`.** They are separate tasks;
+  the script runs the browser suites as their own gate. `pnpm verify static`
+  skips them and `pnpm verify browser` runs only them.
+- **Chromium may be missing.** Report the browser gate as skipped for a missing
+  prerequisite, rather than a failed UI test, with
   `pnpm --filter @apps/frontend.docs exec playwright install --with-deps chromium`.
 - **A `turbo.json` syntax error surfaces as a docs failure.** The reported task
   is `@apps/frontend.docs#docs:generate` and the reported line and column are
   offsets into the root `turbo.json`. Resolve them there, not in the docs app.
+- **Never run `lint:fix`, `format`, or any other writing form.** `lint` is
+  check-only in every package on purpose, so a green result means the source is
+  clean rather than that ESLint repaired it in your working copy. Writing also
+  rewrites the caller's uncommitted work, and a write during `pnpm verify` fails
+  its last gate, which checks that the run changed no file outside `.gitignore`.
+- **Uncommitted work does not fail the last gate.** It compares the working tree
+  before and after the run, not against `HEAD`, and on failure prints only the
+  paths that changed during the run. Either a gate wrote them or another session
+  edited the checkout meanwhile; report them as printed and say which of the two
+  it may be.
 - **`max-lines` and the other complexity rules report warnings, never errors.**
   They are signals prompting the decomposition criteria, not defects. Report the
   count; do not present them as failures.

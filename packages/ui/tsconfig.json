@@ -1,8 +1,5 @@
 {
   "extends": "@packages/typescript-config/react-library.json",
-  "compilerOptions": {
-    "baseUrl": "."
-  },
   "include": ["src/**/*.ts", "src/**/*.tsx"],
   "exclude": ["node_modules"]
 }

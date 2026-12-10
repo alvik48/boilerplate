@@ -93,8 +93,17 @@ documented blind spot.
 
 **Moving code out of the controller is not sufficient.** Dependency direction
 matters too: domain code must be testable without HTTP and without a database. A
-service that imports `@nestjs/common` for anything beyond `@Injectable` and its
-exceptions has usually absorbed a controller's job rather than a use case.
+service that imports `@nestjs/common` for anything beyond `@Injectable`, `Logger`,
+its exceptions, and `StreamableFile` for a file response has usually absorbed a
+controller's job rather than a use case.
+
+A streaming use case may return `StreamableFile`; opening the file belongs in
+`data/`. When a response needs headers, the controller takes
+`@Res({ passthrough: true })` and sets them after its one service call has
+succeeded, then returns the result for Nest to send. Setting success-only headers
+such as caching after that call keeps them off error responses. Without
+`passthrough`, Nest stops handling the response and the handler must send it
+itself.
 
 ### Repository Interfaces Only When Justified
 
@@ -114,13 +123,19 @@ Take only the parts a given feature needs:
 
 ```text
 src/<feature>/
-  <feature>.module.ts
-  <feature>.controller.ts
-  <feature>.service.ts     use-case orchestration
-  dto/                     request/response shapes
-  domain/                  pure business rules, no framework imports
-  data/                    query construction and row mapping
+  <feature>.module.ts              wiring only
+  <feature>.controller.ts          routes: DTO validation, then one call
+  <feature>.service.ts             use-case orchestration
+  <feature>-<concern>.service.ts   a concern split out of a grown service
+  dto/                             request/response shapes, one DTO per file
+  constants/                       defaults, examples, enums
+  validators/                      custom class-validator rules
+  domain/                          pure business rules, no framework imports
+  data/                            query construction and row mapping
 ```
+
+Feature modules sit directly under `src/`, as `src/health/` and `src/users/` do
+in the backend template.
 
 ### Cross-Feature Access
 
@@ -138,9 +153,10 @@ class or token. Precisely:
   provider is private even though its file is reachable on disk.
 - If you want a file-level public surface, make it explicit: `<feature>/index.ts`
   re-exporting the module plus the public service classes, tokens, and types —
-  named re-exports, never `export *`. That boundary is enforced by
-  dependency-cruiser, which can compare importer and target paths;
-  `no-restricted-imports` cannot. See
+  named re-exports, never `export *`. For a backend this is a review rule.
+  dependency-cruiser's `feature-entry-points-only` matches only paths under
+  `src/features/`, which is the frontend layout; backend features sit directly
+  under `src/` and are not covered. See
   [quality.md](quality.md#dependency-graph-checks).
 
 Reference: [NestJS shared modules](https://docs.nestjs.com/modules#shared-modules).
@@ -174,6 +190,57 @@ POSTGRES_URL=postgresql://...
 ```
 
 Commit `.env.example`, not `.env`. See [env.md](env.md).
+
+## DTOs And Validation
+
+The backend template has no validation pipe and no `class-validator` yet, so it
+stays minimal. When the first DTO with validation appears, install one global
+pipe in `createApp` (`src/create-app.ts`), so the runtime app and the schema
+mode share it:
+
+```ts
+app.useGlobalPipes(
+  new ValidationPipe({
+    whitelist: true,
+    forbidNonWhitelisted: true,
+    transform: true,
+    transformOptions: { enableImplicitConversion: true },
+  }),
+);
+```
+
+- `whitelist` with `forbidNonWhitelisted` answers `400` for any property that has
+  no `class-validator` decorator, so every DTO field needs one.
+- `transform` with `enableImplicitConversion` turns payloads into DTO instances
+  and converts primitives to the declared property type.
+- Keep one DTO per file in the feature's `dto/`.
+- A DTO or controller change is an API contract change; see
+  [API Documentation](#api-documentation).
+
+### Boolean Query Parameters
+
+Query parameters are always strings. With `enableImplicitConversion`,
+`@IsBoolean()` and `@Transform()` do not work on them, because
+`Boolean("false")` is `true`. Accept the string and convert it explicitly in the
+service:
+
+```ts
+// DTO
+@ApiPropertyOptional({ type: String, enum: ['true', 'false'], default: 'false' })
+@IsOptional()
+@IsIn(['true', 'false'])
+includeArchived?: string;
+
+// Service
+const includeArchived = query.includeArchived === 'true';
+```
+
+### Omitted Fields
+
+The shared Nest config targets ES2023, where `useDefineForClassFields` defaults
+to `true`. Every declared DTO field is then an own property of the transformed
+instance, set to `undefined` when the request omitted it, so `'field' in dto` is
+always true. Test "the client sent this field" with `dto.field !== undefined`.
 
 ## Error Handling And API Shape
 
@@ -213,6 +280,30 @@ pnpm openapi:generate
 pnpm openapi:check
 ```
 
+### Public Operation IDs
+
+Set an explicit `operationId` in every public `@ApiOperation`. The ID becomes the
+SDK function name, the API reference address and the MCP tool name, so it is part
+of the published contract. Renaming one is a breaking change for integrators even
+when the method, path and DTOs stay the same.
+
+- Use camelCase that starts with a verb and holds only ASCII letters and digits:
+  `^[a-z][a-zA-Z0-9]*$`.
+- Use `list` with a plural resource for collections (`listUsers`) and `get` with
+  a singular resource for one object (`getUser`).
+- Use `create`, `update` and `delete` for CRUD, and a domain verb for any other
+  action (`archiveUser`).
+- Name a nested resource through its owner: `listUserSessions`, not
+  `listSessions`.
+- Keep IDs unique after lowercasing too. The reference document ID is
+  `api-<serviceId>-<lowercase operationId>`.
+
+What is enforced: `@packages/api-contracts` rejects a missing or duplicate ID and
+one that fails `^[a-zA-Z][\w-]*$`, and the docs manifest rejects document IDs that
+collide without regard to case. The camelCase pattern and the verb rules are
+review rules. When a handler has no explicit ID, `createApiDocument` falls back
+to the method name, which turns a method rename into a contract rename.
+
 Every `apps/backend.*` package must declare `apiContract` metadata: `kind: http`,
 `serviceId` and `artifact: generated/openapi.json`, or `kind: worker` with a reason.
 Other HTTP frameworks use the same metadata/scripts contract. Bundled artifacts
@@ -230,20 +321,51 @@ Swagger UI. Keep docs origin and backend public URL configuration aligned.
 
 ## Testing
 
-- Unit-test services with NestJS testing utilities.
-- E2E-test important HTTP flows with Supertest or the project's chosen HTTP test
-  tool.
-- Mock external services at the boundary.
-- For DB behavior, prefer integration tests against a test database package setup
-  instead of mocking query builders for critical paths.
+The backend template's `test` script runs two suites:
+
+- Jest unit specs, `*.spec.ts` next to the code under `src/`. The template's spec
+  tests a domain function directly; build a service with fakes rather than a
+  Nest testing module unless the test needs DI.
+- `node --test test/*.test.cjs` contract tests against the compiled app from
+  `dist/`. They start the real HTTP app on a free port, compare responses with the
+  offline OpenAPI artifact and check CORS. The template's `turbo.json` orders
+  `test` after `openapi:check`, so Turbo builds and generates the artifact first;
+  a filtered `pnpm --filter ... test` skips that order.
+
+Mock external services at the boundary. For query and transaction behavior on
+critical paths, prefer an integration test against a real database over mocking
+query builders.
+
+### Database Integration Tests
+
+The backend template has no database integration setup. When a backend adds
+one:
+
+- Name the specs `*.int-spec.ts` and run them in a separate Jest project with a
+  `test:integration` script, serially (`--runInBand`), so `pnpm test` stays the
+  unit run.
+- Read only `DATABASE_URL_TEST`, and refuse to start unless the database name
+  ends in `_test`. Never fall back to the runtime URL; a missing or invalid value
+  fails the run instead of skipping it.
+- Before the tests, drop and recreate that database, then apply the committed
+  migrations with `prisma migrate deploy`. Tests that write clean up their own
+  rows or roll back, and close their clients.
+- Never import `AppModule`: it starts background work such as queues and
+  scheduled jobs that has nothing to do with the query under test. Build a
+  minimal testing module with the providers under test.
+
+The root `test:integration` Turbo task has `cache: false`, depends on `^build`
+and passes `DATABASE_URL_TEST` through strict env mode. Run it through Turbo so
+dependencies are built first:
+
+```sh
+pnpm exec turbo run test:integration --filter=@apps/backend.<name>
+```
 
 ## Quality Commands
 
 ```sh
-pnpm --filter @apps/backend.<name> lint
-pnpm --filter @apps/backend.<name> typecheck
-pnpm --filter @apps/backend.<name> test
-pnpm --filter @apps/backend.<name> build
+pnpm exec turbo run lint typecheck test build --filter=@apps/backend.<name>
 ```
 
 ## Skills

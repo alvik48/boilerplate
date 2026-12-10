@@ -101,7 +101,7 @@ when adding, removing, or editing a skill.
 | `shadcn`                                                                                                                                                            | `shadcn/ui`                    |
 | `frontend-design`                                                                                                                                                   | `anthropics/skills`            |
 | `nestjs-best-practices`                                                                                                                                             | `kadajett/agent-nestjs-skills` |
-| `project-feature-workflow`, `project-migration-workflow`                                                                                                            | Project-owned, written here    |
+| `project-feature-workflow`, `project-migration-workflow`, `merge`                                                                                                   | Project-owned, written here    |
 
 Skills carrying their upstream license keep it: `frontend-design/LICENSE.txt` and
 the `license` field in several `SKILL.md` files must not be stripped.
@@ -161,28 +161,29 @@ and the configured `next-devtools` MCP. See [frontend.md](frontend.md) and
 
 ## Core Skill Map
 
-| Skill                                  | Use when                                                                                         |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `turborepo`                            | Monorepo structure, `turbo.json`, task pipelines, filters, affected builds, package boundaries.  |
-| `typescript-magician`                  | TypeScript compiler errors, strict typing, generics, type guards, replacing `any`.               |
-| `node`                                 | Node.js runtime behavior, graceful shutdown, streams, stuck tests, profiling, env handling.      |
-| `nestjs-best-practices`                | NestJS modules, DI, controllers, services, security, API design, backend testing.                |
-| `next-cache-components-adoption`       | Enabling Cache Components and migrating an existing Next.js app to use them.                     |
-| `next-cache-components-optimizer`      | Cache boundaries, `use cache`, `cacheLife`, `cacheTag`, and prerendering optimization.           |
-| `frontend-design`                      | New UI, redesigns, visual direction, typography, layout quality.                                 |
-| `shadcn`                               | shadcn components, registries, forms, icons, composition, shared UI work.                        |
-| `vercel-react-best-practices`          | React/Next.js performance: request waterfalls, bundle size, server and client fetching.          |
-| `vercel-composition-patterns`          | Component API shape: boolean-prop sprawl, compound components, React 19 `use()`.                 |
-| `prisma-cli`                           | Prisma generate, migrate, deploy, reset, format, validate, studio, debug.                        |
-| `prisma-client-api`                    | Prisma queries, filters, relations, transactions, raw SQL, client methods.                       |
-| `prisma-database-setup`                | Provider setup, connection strings, driver adapters, database troubleshooting.                   |
-| `prisma-postgres`                      | Prisma Postgres console, create-db, Management API, connection workflows.                        |
-| `prisma-postgres-setup`                | Provisioning and connecting a new Prisma Postgres database.                                      |
-| `prisma-upgrade-v7`                    | Prisma 6 to 7 migrations, `prisma-client` generator, adapters, config changes.                   |
-| `prisma-driver-adapter-implementation` | Implementing or modifying Prisma driver adapter interfaces.                                      |
-| `skill-optimizer`                      | Improving skills themselves, activation rules, benchmark loops, regression triage.               |
-| `project-feature-workflow`             | Project-owned. Adding or changing a feature: owner, layer, implementation, verification, review. |
-| `project-migration-workflow`           | Project-owned. Moving a project from outside this workspace into it: inventory, owners, slices.  |
+| Skill                                  | Use when                                                                                           |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `turborepo`                            | Monorepo structure, `turbo.json`, task pipelines, filters, affected builds, package boundaries.    |
+| `typescript-magician`                  | TypeScript compiler errors, strict typing, generics, type guards, replacing `any`.                 |
+| `node`                                 | Node.js runtime behavior, graceful shutdown, streams, stuck tests, profiling, env handling.        |
+| `nestjs-best-practices`                | NestJS modules, DI, controllers, services, security, API design, backend testing.                  |
+| `next-cache-components-adoption`       | Enabling Cache Components and migrating an existing Next.js app to use them.                       |
+| `next-cache-components-optimizer`      | Cache boundaries, `use cache`, `cacheLife`, `cacheTag`, and prerendering optimization.             |
+| `frontend-design`                      | New UI, redesigns, visual direction, typography, layout quality.                                   |
+| `shadcn`                               | shadcn components, registries, forms, icons, composition, shared UI work.                          |
+| `vercel-react-best-practices`          | React/Next.js performance: request waterfalls, bundle size, server and client fetching.            |
+| `vercel-composition-patterns`          | Component API shape: boolean-prop sprawl, compound components, React 19 `use()`.                   |
+| `prisma-cli`                           | Prisma generate, migrate, deploy, reset, format, validate, studio, debug.                          |
+| `prisma-client-api`                    | Prisma queries, filters, relations, transactions, raw SQL, client methods.                         |
+| `prisma-database-setup`                | Provider setup, connection strings, driver adapters, database troubleshooting.                     |
+| `prisma-postgres`                      | Prisma Postgres console, create-db, Management API, connection workflows.                          |
+| `prisma-postgres-setup`                | Provisioning and connecting a new Prisma Postgres database.                                        |
+| `prisma-upgrade-v7`                    | Prisma 6 to 7 migrations, `prisma-client` generator, adapters, config changes.                     |
+| `prisma-driver-adapter-implementation` | Implementing or modifying Prisma driver adapter interfaces.                                        |
+| `skill-optimizer`                      | Improving skills themselves, activation rules, benchmark loops, regression triage.                 |
+| `project-feature-workflow`             | Project-owned. Adding or changing a feature: owner, layer, implementation, verification, review.   |
+| `project-migration-workflow`           | Project-owned. Moving a project from outside this workspace into it: inventory, owners, slices.    |
+| `merge`                                | Project-owned, user-invoked only. `/merge`: open the PR, wait for checks, merge, clean up locally. |
 
 `project-feature-workflow` and `project-migration-workflow` are written and owned
 here rather than copied from upstream. Both are procedural and link to the
@@ -232,6 +233,9 @@ filters and pagination belong in the URL, not in a context.
   `prisma-database-setup`.
 - Prisma upgrade: `prisma-upgrade-v7`.
 - Type-only refactor: `typescript-magician`.
+- Shipping a finished branch: `/merge`, typed by the user. Its
+  `disable-model-invocation` flag keeps agents from starting it themselves,
+  because it merges into the base branch.
 
 ## Skill Use Rules
 

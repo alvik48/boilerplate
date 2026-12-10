@@ -21,7 +21,11 @@ audience: [developer, agent]
   guides and cross-link them.
 - Consumer MCP setup and usage belong in `docs/integration/mcp/`. `docs/repository/mcp-servers.md` describes development tooling.
 - Root `README.md` remains the development entry point; `docs/README.md` is the
-  public documentation index. All `docs/` content is intended to be public.
+  public documentation index. All `docs/` content is intended to be public,
+  including Repository guidance. Never put deployment hosts, IP addresses, server
+  paths, internal service addresses or secret values in these files; use variable
+  names, placeholders and general procedures. Local development URLs and clearly
+  marked public examples are safe.
 - Temporary plans belong in `.agents/plans/` and must never become published
   documentation or MCP resources. Follow the [plan lifecycle](change-workflow.md#temporary-implementation-plans).
 
@@ -132,7 +136,10 @@ hand-maintained corpus. Do not edit generated files or `.source/` imports.
 
 Every document has one H1. Generated browser content omits that H1 because DocsTitle
 renders it; exported Markdown retains it. IDs are unique and stable. README files
-map to section indexes. Namespace `/docs/api/<service>/<operation>` and
+map to section indexes, so a section cannot also hold an `index.md` (in any letter
+case): generation fails instead of letting one overwrite the other, as it would on
+a case-insensitive file system. `apps/frontend.docs/scripts/content.ts` does the
+check. Namespace `/docs/api/<service>/<operation>` and
 `/docs/integration/mcp/tools/<tool>` is reserved for generation.
 
 Use relative source links in authored prose. Generated operation/spec links can use

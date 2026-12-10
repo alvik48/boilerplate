@@ -42,5 +42,10 @@ if ! pnpm exec codegraph --version >/dev/null 2>&1; then
   exit 1
 fi
 
+# CodeGraph sends usage telemetry unless told otherwise, and `init` reports an
+# index event. Off here, as in the `codegraph` entry of .mcp.json; set
+# CODEGRAPH_TELEMETRY=1 to opt in.
+export CODEGRAPH_TELEMETRY="${CODEGRAPH_TELEMETRY:-0}"
+
 echo "codegraph:init — indexing $repo_root (first run takes a few minutes)."
 pnpm exec codegraph init

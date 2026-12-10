@@ -46,7 +46,10 @@ for naming, progress updates, and cleanup rules.
 [mcp-servers.md](mcp-servers.md#codegraph-index).
 
 `bin/` groups scripts by the subject they act on rather than by language:
-`pm2.restart.sh`, `agents.link-skills.sh`, `agents.generate-subagents.mjs`. The
+`pm2.restart.sh`, `agents.link-skills.sh`, `agents.generate-subagents.mjs`,
+`repository.verify.sh`. Two scripts are exceptions: `update.sh` predates the
+convention and keeps the name the deployment instructions use, and
+`repository.verify.sh` runs as the shorter `pnpm verify`. The
 npm script that wraps one carries the same name with `:` in place of the dot, so
 `pnpm agents:link-skills` and `bin/agents.link-skills.sh` are greppable from
 either end. That is why the script names keep their object — `agents:generate`
@@ -54,23 +57,26 @@ would collide the moment a second thing under `.agents/` needs generating.
 
 `config/` holds the tool configs whose consumer passes an explicit path, so the
 location is free: `dependency-cruiser.cjs` (`pnpm deps:check`),
-`eslint.config.fast.mjs` (lint-staged, with `--no-config-lookup`), and
-`commitlint.config.js` (the `commit-msg` hook). Moving one of these means
+`eslint.config.fast.mjs` (the root lint-staged configuration, with
+`--no-config-lookup`), `eslint.config.hook.mjs` (the package lint-staged
+configurations) and `commitlint.config.js` (the `commit-msg` hook). Moving one of these means
 updating its caller in the same change — nothing discovers them by convention.
 
 The rest stay in the root because their tools resolve them by position, not by
 flag, and relocating them would break resolution rather than tidy it:
 
-| File                   | Why it cannot move                                                      |
-| ---------------------- | ----------------------------------------------------------------------- |
-| `.prettierrc`          | Prettier searches ancestors of each formatted file                      |
-| `ecosystem.config.cjs` | PM2 resolves each app's relative `cwd` against the config file's folder |
-| `turbo.json`           | Fixed name at the workspace root                                        |
-| `pnpm-workspace.yaml`  | Fixed name at the workspace root                                        |
-| `codegraph.json`       | CodeGraph resolves it relative to the indexed project root              |
+| File                     | Why it cannot move                                                      |
+| ------------------------ | ----------------------------------------------------------------------- |
+| `.prettierrc`            | Prettier searches ancestors of each formatted file                      |
+| `ecosystem.config.cjs`   | PM2 resolves each app's relative `cwd` against the config file's folder |
+| `turbo.json`             | Fixed name at the workspace root                                        |
+| `pnpm-workspace.yaml`    | Fixed name at the workspace root                                        |
+| `codegraph.json`         | CodeGraph resolves it relative to the indexed project root              |
+| `lint-staged.config.mjs` | lint-staged uses the configuration closest to each staged file          |
+| `.nvmrc`                 | Node version managers and `actions/setup-node` read it from the root    |
 
-The root `turbo.json` also has to stay strict JSON, unlike
-`templates/packages.db/turbo.json`, because the docs inventory check parses it
+The root `turbo.json` also has to stay strict JSON, unlike the package
+`turbo.json` files, because the docs inventory check parses it
 with `JSON.parse`. See
 [comments in `turbo.json`](quality.md#comments-in-turbojson).
 

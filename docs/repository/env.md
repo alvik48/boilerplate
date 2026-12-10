@@ -15,6 +15,8 @@ audience: [developer, agent]
   variables.
 - Keep env files closest to the package that owns the variables.
 - Root `.env` is allowed only for values that are truly repository-wide.
+- Learn a variable from `.env.example` files and code. Never open a real env
+  file to find out.
 - Do not put browser secrets in frontend env files.
 
 The repository `.gitignore` ignores common dotenv files:
@@ -40,6 +42,19 @@ packages/db-<name>/.env
 packages/db-<name>/.env.example
 ```
 
+A variable already set in the process environment wins over the file. Two
+tools decide what that environment holds before the app reads its file:
+
+- **Turbo.** Turborepo runs tasks in strict env mode and drops every shell
+  variable a task does not declare. A task that needs one from the shell lists it
+  in its `env` in `turbo.json`, as the DB template does for `POSTGRES_URL` and the
+  root `test:integration` task does for `DATABASE_URL_TEST`. Env files on disk are
+  not affected, because each app reads its own file. The root `build` task lists
+  `.env*` as an input, so editing an env file invalidates the build cache.
+- **PM2.** The `env` block of an app in `ecosystem.config.cjs` overrides the same
+  name in that app's env file, so such a line in the file has no effect under
+  PM2.
+
 ## Backend Variables
 
 Common backend variables:
@@ -59,6 +74,11 @@ the app README and `.env.example`.
 - Server-only values must be read only in Server Components, route handlers, or
   server actions.
 - Do not pass secrets through Client Component props.
+- Next.js inlines a `NEXT_PUBLIC_` value into the browser bundle at build time,
+  and only for a literal `process.env.NEXT_PUBLIC_<NAME>` reference. Dynamic
+  access (`process.env[name]`) and destructuring (`const { X } = process.env`)
+  stay `undefined` in the browser. The value is fixed at build, so change it and
+  rebuild.
 
 Example:
 
@@ -87,8 +107,29 @@ POSTGRES_URL=postgresql://user:password@127.0.0.1:5432/db?schema=public
 If a DB package uses a different provider or multiple URLs, document each one in
 that package's `.env.example`.
 
+## Adding A Variable
+
+1. Read it in the package that owns it. A Nest backend reads it through
+   `ConfigService` in the owning service; keep direct `process.env` reads to
+   bootstrap code such as `src/main.ts`.
+2. A browser value in a Next.js app gets the `NEXT_PUBLIC_` prefix and a literal
+   `process.env.NEXT_PUBLIC_<NAME>` reference. A server-only value has no prefix
+   and is read only in server code.
+3. If a Turbo task needs it from the shell, declare it in that task's `env`, in
+   the package's `turbo.json` when only that package needs it.
+4. Add the name with a placeholder value to the package's `.env.example`, and
+   document it in the package README and in this file when it is shared.
+5. If the app's `env` block in `ecosystem.config.cjs` sets the same name, that
+   value wins under PM2; change it there.
+
+**Renaming a variable.** Search the old name in `apps/`, `packages/`,
+`templates/`, `ecosystem.config.cjs`, `turbo.json`, `docs/` and every
+`.env.example`. Env files on hosts are not in Git, so update them by hand.
+
 ## Agent Rules
 
+- Never open a real env file (`.env`, `.env.local` or any other); read
+  `.env.example` files and code instead.
 - Before running migrations, confirm which package owns the target `.env`.
 - Do not print real secrets in logs or final answers.
 - If a command fails because env is missing, report the missing variable name and
