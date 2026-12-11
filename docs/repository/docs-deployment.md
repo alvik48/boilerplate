@@ -49,7 +49,7 @@ PORT=3002 HOSTNAME=127.0.0.1 node apps/frontend.docs/scripts/start.mjs
 
 `start.mjs` resolves `current` once, changes into that release and loads its
 `server.js`. A later publication therefore never swaps files under a running
-process; the next restart moves it to the new release. PM2's `frontend_docs`
+process; the next restart moves it to the new release. PM2's `monorepo-boilerplate_frontend_docs`
 entry starts this script, and `bin/update.sh` publishes before it restarts PM2.
 `tests/package.test.mjs` covers the publication, a failed package and the
 pointer guard.
@@ -75,7 +75,7 @@ If streaming is enabled in a future revision, disable proxy buffering for MCP.
 Publish HTML/RSC, search, Markdown, specs and MCP from one artifact. Do not regenerate
 content in a running production instance. Revision headers and MCP results identify
 the release. Roll back by pointing `dist/deploy/current` at the previous release
-directory and restarting `frontend_docs`; keep service API versions independent of
+directory and restarting `monorepo-boilerplate_frontend_docs`; keep service API versions independent of
 documentation revisions.
 
 ## Validation in CI
