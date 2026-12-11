@@ -15,13 +15,21 @@ documentation site has its own release rules in
 
 ## Services
 
-| PM2 name        | App                  | Port | Started from                                  |
-| --------------- | -------------------- | ---- | --------------------------------------------- |
-| `frontend_docs` | `apps/frontend.docs` | 3002 | `scripts/start.mjs`, the current docs release |
+| PM2 name                             | App                  | Port | Started from                                  |
+| ------------------------------------ | -------------------- | ---- | --------------------------------------------- |
+| `monorepo-boilerplate_frontend_docs` | `apps/frontend.docs` | 3002 | `scripts/start.mjs`, the current docs release |
 
 Every new app adds its entry to `ecosystem.config.cjs`; the commented examples
 there show a NestJS API and a Next.js app. Bind each process to `127.0.0.1` and
 publish it through the reverse proxy. Add a row to this table in the same change.
+
+The entries carry short names such as `frontend_docs`. The file prefixes each
+with the `name` from the root `package.json` and an underscore, and puts every
+process in a PM2 namespace of that name, so processes of several projects on one
+server never collide, and `pm2 restart monorepo-boilerplate` acts on this
+project alone. `--only` and `pm2 delete <name>` take the full, prefixed name.
+Renaming the root package renames every process; recreate them as described in
+[Renaming processes](#renaming-processes).
 
 ## First Installation
 
@@ -64,8 +72,22 @@ pm2 delete <name> && pm2 start ecosystem.config.cjs --only <name> && pm2 save
 ```
 
 A server that ran the docs app before release directories existed needs this
-once for `frontend_docs`; until then it keeps serving the old
-`dist/deploy/apps/frontend.docs/server.js`.
+once for `monorepo-boilerplate_frontend_docs`; until then it keeps serving the
+old `dist/deploy/apps/frontend.docs/server.js`.
+
+### Renaming processes
+
+A process name change, from the prefix or from an entry, leaves the process under
+the old name running: `pm2 restart ecosystem.config.cjs` starts the new name next
+to it, and the new one fails on the occupied port. Remove the old name once,
+before or after the update:
+
+```sh
+pm2 delete <old name> && pm2 start ecosystem.config.cjs && pm2 save
+```
+
+A server that ran the apps before the prefix existed needs this once for
+`frontend_docs`.
 
 The `bin/pm2.*.sh` scripts wrap `pm2 start`, `stop`, `restart` and `delete` for
 the whole ecosystem file.

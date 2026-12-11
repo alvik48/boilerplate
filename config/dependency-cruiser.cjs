@@ -18,8 +18,9 @@
 /* eslint-disable @typescript-eslint/no-require-imports --
  * dependency-cruiser loads this file through `require`, so it must stay
  * CommonJS, and `.cjs` cannot use `import`. The rule asks for a shape the
- * extension forbids. Kept file-scoped rather than exempted repo-wide: this is
- * the only linted `.cjs` in the tree that calls `require`.
+ * extension forbids. Kept file-scoped rather than exempted repo-wide: besides
+ * the root `ecosystem.config.cjs`, this is the only linted `.cjs` in the tree
+ * that calls `require`.
  */
 const { readdirSync, readFileSync, existsSync } = require('node:fs');
 const { join } = require('node:path');
